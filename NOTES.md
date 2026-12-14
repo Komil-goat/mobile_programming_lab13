@@ -25,3 +25,13 @@
 2. **`damping: 12` vs `damping: 30`:** With `damping: 12` (underdamped), the card overshoots the center and oscillates before settling. With `damping: 30` (overdamped), it creeps back slowly with zero overshoot. Critical damping is $2 \times \sqrt{180 \times 1} \approx 26.83$, which gives the fastest return without any overshoot.
 3. **Overlapping parts in the staggered animation:** `_width` (`Interval(0.25, 0.6)`) overlaps with `_radius` (`Interval(0.5, 0.8)`), and `_radius` overlaps with `_color` (`Interval(0.75, 1.0)`). To make every part run strictly sequentially, use `0.0–0.25`, `0.25–0.5`, `0.5–0.75`, and `0.75–1.0`.
 4. **`AnimatedBuilder` vs `setState` inside `addListener`:** `AnimatedBuilder` rebuilds only its `builder` subtree (and reuses its `child`) on each frame, whereas `setState` marks the entire `State` dirty and reruns the whole `build` method—including `Scaffold`, `AppBar`, and buttons—on every tick.
+
+## Part 4 · Hero, Material motion and animated lists
+
+### T14 — AnimatedList vs AnimatedGrid
+Switching the shopping list to a 2-column `AnimatedGrid` required replacing `GlobalKey<AnimatedListState>` with `GlobalKey<AnimatedGridState>`, passing a `SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 8, crossAxisSpacing: 8, childAspectRatio: 2.0)` as `gridDelegate`, and swapping `SizeTransition` for `ScaleTransition` + `FadeTransition` when animating removed grid tiles out (since grid cells have fixed aspect ratio rather than collapsing vertically).
+
+### Part 4 Questions
+1. **Two Heroes on the same screen with the same tag:** Flutter throws a `FlutterError` (`There are multiple heroes that share the same tag within a subtree.`) at the moment a route push or pop tries to start the Hero flight.
+2. **Why `removeItem` needs a builder for the removed item:** The element has already been removed from `_items` before the exit animation finishes, so Flutter cannot ask `itemBuilder` for `_items[index]` anymore; the `removeItem` callback supplies a one-off widget snapshot to animate out.
+3. **`FadeThroughTransition` vs `SharedAxisTransition`:** `SharedAxisTransition` tells the user that two screens sit next to each other in space or sequence (used for the 3-step onboarding flow). `FadeThroughTransition` is for unrelated top-level destinations (used between `Inbox`, `Starred`, and `Onboarding` in the bottom `NavigationBar`).

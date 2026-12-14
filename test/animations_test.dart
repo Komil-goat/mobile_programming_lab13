@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:lab13/demos/animated_list_demo.dart';
 import 'package:lab13/demos/explicit_demo.dart';
+import 'package:lab13/demos/hero_demo.dart';
 import 'package:lab13/demos/implicit_demo.dart';
 import 'package:lab13/demos/staggered_demo.dart';
 
@@ -60,5 +62,39 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.getSize(find.byType(Container)).width, 200);
+  });
+
+  testWidgets('AnimatedListDemo adds Item 4 and removes it on delete tap', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: AnimatedListDemo()));
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(find.text('Item 4'), findsOneWidget);
+
+    final deleteButton = find.descendant(
+      of: find.ancestor(
+        of: find.text('Item 4'),
+        matching: find.byType(ListTile),
+      ),
+      matching: find.byType(IconButton),
+    );
+    await tester.tap(deleteButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Item 4'), findsNothing);
+  });
+
+  testWidgets('HeroDemo opens HeroDetail with box-0 in app bar', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: HeroDemo()));
+
+    await tester.tap(find.byType(Hero).first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('box-0'), findsOneWidget);
   });
 }
