@@ -35,3 +35,36 @@ Switching the shopping list to a 2-column `AnimatedGrid` required replacing `Glo
 1. **Two Heroes on the same screen with the same tag:** Flutter throws a `FlutterError` (`There are multiple heroes that share the same tag within a subtree.`) at the moment a route push or pop tries to start the Hero flight.
 2. **Why `removeItem` needs a builder for the removed item:** The element has already been removed from `_items` before the exit animation finishes, so Flutter cannot ask `itemBuilder` for `_items[index]` anymore; the `removeItem` callback supplies a one-off widget snapshot to animate out.
 3. **`FadeThroughTransition` vs `SharedAxisTransition`:** `SharedAxisTransition` tells the user that two screens sit next to each other in space or sequence (used for the 3-step onboarding flow). `FadeThroughTransition` is for unrelated top-level destinations (used between `Inbox`, `Starred`, and `Onboarding` in the bottom `NavigationBar`).
+
+## Part 5 · Custom, Lottie and Rive
+
+### Asset Sources and Licences
+- **`assets/lottie/heart.json`**: `TwitterHeartButton.json` from `xvrh/lottie-flutter` (`https://github.com/xvrh/lottie-flutter/blob/master/example/assets/TwitterHeartButton.json`, originally from `airbnb/lottie-ios`). **Licence:** Apache-2.0 / MIT.
+- **`assets/rive/vehicles.riv`**: `vehicles.riv` from `rive-app/rive-flutter` (`https://github.com/rive-app/rive-flutter/blob/master/example/assets/vehicles.riv` / `https://cdn.rive.app/animations/vehicles.riv`). **Licence:** MIT License (Copyright (c) 2020 Rive).
+
+### Part 5 Questions
+1. **Removing `super(repaint: progress)` from `WavePainter`:** The wave stops moving because nothing notifies `RenderCustomPaint` to repaint on each animation tick. Changing `shouldRepaint` to return `true` does not fix it because `shouldRepaint` only runs when the widget tree rebuilds with a new `WavePainter` instance, and `_CustomDemoState.build` never reruns on controller ticks.
+2. **Lottie JSON timing (`assets/lottie/heart.json`):** `fr = 60`, `ip = 0`, `op = 116`. Computed duration is $(op - ip) / fr = 116 / 60 \approx 1.933\text{ s}$ (1933 ms), matching `composition.duration`.
+3. **One thing a Rive state machine can do that a Lottie file cannot:** Blend and transition interactively between multiple animation states at runtime in response to live inputs (`SMITrigger`, `SMIBool`, `SMINumber`) and pointer events, rather than only playing/scrubbing a single fixed timeline.
+4. **When `CustomPainter` is a better choice than a Lottie file:** When you need minimal bundle size (no JSON asset), dynamic theme colours from `Theme.of(context)`, or geometry computed directly from live data (charts, progress rings, audio waveforms).
+
+## Checkpoint Questions
+
+1. **Trace one frame of `ExplicitDemo` from screen refresh to rotated logo:**
+   - The platform vsync signal invokes the `Ticker` (created by `SingleTickerProviderStateMixin` on `_ExplicitDemoState` in `lib/demos/explicit_demo.dart` via Flutter's `ticker_provider.dart`).
+   - On each tick, the `Ticker` calls `_controller` (`AnimationController` in `lib/demos/explicit_demo.dart`), which advances its `value` between `0.0` and `1.0`.
+   - `_turns` (`CurvedAnimation` in `lib/demos/explicit_demo.dart`) reads `_controller.value` and transforms it with `Curves.easeInOut`.
+   - `RotationTransition` (in `lib/demos/explicit_demo.dart`, an `AnimatedWidget` listening to `_turns`) rebuilds its inner `Transform` widget with the new angle (`_turns.value * 2 * pi`).
+   - `Transform` updates its underlying render object (`RenderTransform` in Flutter's `rendering/proxy_box.dart`), which paints the `FlutterLogo` at the rotated transform matrix.
+2. **Implicit vs explicit:**
+   - *Implicit:* `ImplicitDemo` (`AnimatedContainer`, `AnimatedOpacity`, `AnimatedAlign`) — ideal because toggling `_big` only needs smooth transitions between two target states without manual playback control.
+   - *Explicit:* `ExplicitDemo` / `StaggeredDemo` — needed for forward/reverse/repeat/stop controls, slider scrubbing, and coordinated `Interval` choreography. Switch from implicit to explicit whenever you need looping, scrubbing, physics simulations, or multi-stage sequences.
+3. **What `Tween` and `Curve` decide:**
+   - `Tween` decides the output value range and type (`begin` to `end` via `lerp`). `Curve` decides how fast normalized time `t` progresses across `[0, 1]`.
+   - For `Tween<double>(begin: 100, end: 200)` at half the duration (`t = 0.5`): `Curves.linear` gives `150.0`. `Curves.easeIn` starts slowly (`Curves.easeIn.transform(0.5) < 0.5`), so its value is **smaller** (about `131.6`).
+4. **What `Hero` and `AnimatedList` require:**
+   - `Hero` needs an identical `tag` on both the source and destination routes; if missing or mismatched, no flight happens (and duplicate tags on one route throw a `FlutterError`).
+   - `AnimatedList` needs a `GlobalKey<AnimatedListState>` and matching `insertItem`/`removeItem` calls whenever the backing list changes; if out of sync, the list displays wrong items or throws a `RangeError`.
+5. **Why every `AnimationController` must be disposed, and why `vsync` is required:**
+   - `dispose()` stops and releases the `Ticker`; omitting it throws `disposed with an active Ticker` in debug and leaks CPU/memory in release.
+   - `vsync` attaches the `Ticker` to a `TickerProvider` so it ticks in sync with the display refresh and automatically mutes when the widget is offscreen, preventing wasted work and battery drain.

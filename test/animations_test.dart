@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:lab13/demos/animated_list_demo.dart';
+import 'package:lab13/demos/custom_demo.dart';
 import 'package:lab13/demos/explicit_demo.dart';
 import 'package:lab13/demos/hero_demo.dart';
 import 'package:lab13/demos/implicit_demo.dart';
 import 'package:lab13/demos/staggered_demo.dart';
+import 'package:lab13/widgets/ring_painter.dart';
+import 'package:lab13/widgets/wave_painter.dart';
 
 void main() {
   testWidgets('ImplicitDemo AnimatedContainer animates width on FAB tap', (
@@ -96,5 +99,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('box-0'), findsOneWidget);
+  });
+
+  test('RingPainter shouldRepaint returns false for same progress and true for different progress', () {
+    expect(RingPainter(0.5).shouldRepaint(RingPainter(0.5)), isFalse);
+    expect(RingPainter(0.5).shouldRepaint(RingPainter(0.75)), isTrue);
+  });
+
+  testWidgets('CustomDemo pumps for one second and contains WavePainter', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: CustomDemo()));
+    await tester.pump(const Duration(seconds: 1));
+
+    final hasWavePainter = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .any((paint) => paint.painter is WavePainter);
+    expect(hasWavePainter, isTrue);
   });
 }
